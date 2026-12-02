@@ -1,0 +1,83 @@
+rules_version = '2';
+
+// Dünya Kupası 2026 Tahmin Turnuvası — Firestore Güvenlik Kuralları
+// Bu kurallar küçük bir arkadaş grubu içindir. Mantık:
+//  - Herkes (giriş yapmış) maçları, tahminleri ve sıralamayı OKUYABİLİR.
+//  - Kullanıcı yalnızca KENDİ tahminini yazar ve maça 15 dk kalana kadar.
+//  - Kimse kendi puanını / admin yetkisini kendisi yazamaz. Puanı yalnız admin dağıtır.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Admin = kendi kullanıcı dokümanında isAdmin == true olan kişi.
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+    }
+
+    // --- Kullanıcılar ---
+    match /users/{uid} {
+      allow read: if isSignedIn();
+
+      // İlk giriş: kendi profilini oluşturur; puanı 0, admin değil.
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.totalPoints == 0
+        && request.resource.data.isAdmin == false;
+
+      // Kendi profilini günceller AMA totalPoints / isAdmin'i DEĞİŞTİREMEZ.
+      allow update: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.totalPoints == resource.data.totalPoints
+        && request.resource.data.isAdmin == resource.data.isAdmin;
+
+      // Admin her kullanıcıyı güncelleyebilir (puan dağıtımı için gerekli).
+      allow update: if isAdmin();
+
+      allow delete: if false;
+    }
+
+    // --- Kullanıcı adı kilidi (benzersizlik) ---
+    // usernames/{kucukharfli_ad} dokümanı "bu ad alındı" kilidi görevi görür.
+    match /usernames/{name} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // --- Maçlar ---
+    // Herkes okur; sonuç girme / maç ekleme yalnız admin.
+    match /matches/{matchId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // --- Tahminler ---
+    match /predictions/{predId} {
+      allow read: if isSignedIn();
+
+      // Sahibi oluşturur/günceller; şartlar:
+      //  • kendi uid'i
+      //  • doküman id == {matchId}_{uid}
+      //  • puanı kendisi yazamaz (points == null olmalı)
+      //  • maça en az 15 dk var (kilit açık)
+      allow create, update: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && predId == request.resource.data.matchId + '_' + request.auth.uid
+        && request.resource.data.points == null
+        && get(/databases/$(database)/documents/matches/$(request.resource.data.matchId)).data.kickoff
+             > request.time + duration.value(15, 'm');
+
+      // Admin puanları yazar / her şeyi günceller.
+      allow update: if isAdmin();
+
+      allow delete: if isAdmin();
+    }
+  }
+}

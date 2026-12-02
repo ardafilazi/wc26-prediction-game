@@ -1,0 +1,23 @@
+<svg width="240" height="64" viewBox="0 0 240 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="WC26 logo placeholder">
+  <defs>
+    <linearGradient id="wc" x1="0" y1="0" x2="240" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#22D3EE"/>
+      <stop offset="0.25" stop-color="#A3E635"/>
+      <stop offset="0.5" stop-color="#FACC15"/>
+      <stop offset="0.7" stop-color="#FB923C"/>
+      <stop offset="0.85" stop-color="#F472B6"/>
+      <stop offset="1" stop-color="#C084FC"/>
+    </linearGradient>
+  </defs>
+
+  <!-- trophy mark -->
+  <g transform="translate(8,12)">
+    <path d="M6 2h28v8c0 9-6.3 13-14 13S6 19 6 10V2Z" stroke="url(#wc)" stroke-width="3" fill="none"/>
+    <path d="M6 5H1v3c0 4 2.5 6 6 6M34 5h5v3c0 4-2.5 6-6 6" stroke="url(#wc)" stroke-width="3" fill="none"/>
+    <path d="M20 23v9M13 36h14M16 32h8" stroke="url(#wc)" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- wordmark -->
+  <text x="64" y="34" font-family="Oswald, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="1" fill="url(#wc)">WC 2026</text>
+  <text x="65" y="52" font-family="Inter, Arial, sans-serif" font-size="10" letter-spacing="3" fill="#FFFFFF" fill-opacity="0.5">TAHMİN TURNUVASI</text>
+</svg>
